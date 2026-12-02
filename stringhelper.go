@@ -2,23 +2,42 @@ package stringhelper
 
 import (
 	"strings"
+	"unicode/utf8"
 )
 
 // Insert inserts the values 'ss' into 's' at rune index 'i', returning the modified string.
+// Each invalid UTF-8 byte counts as one rune and is preserved.
 // Insert panics if 'i' is out of range.
 func Insert(s string, i int, ss ...string) string {
-	rr := []rune(s)
-	return string(rr[:i]) + strings.Join(ss, "") + string(rr[i:])
+	offset := 0
+	for i > 0 && offset < len(s) {
+		_, size := utf8.DecodeRuneInString(s[offset:])
+		offset += size
+		i--
+	}
+	if i != 0 {
+		panic("stringhelper.Insert: rune index out of range")
+	}
+	return s[:offset] + strings.Join(ss, "") + s[offset:]
 }
 
 // SkipAny returns a copy of 's' with all Unicode code points contained in 'chars' removed.
+// Invalid UTF-8 bytes match the replacement rune U+FFFD and are otherwise preserved.
 func SkipAny(s, chars string) string {
-	return strings.Map(func(r rune) rune {
+	var b strings.Builder
+	start := 0
+	for i, r := range s {
 		if strings.ContainsRune(chars, r) {
-			return -1
+			b.WriteString(s[start:i])
+			_, size := utf8.DecodeRuneInString(s[i:])
+			start = i + size
 		}
-		return r
-	}, s)
+	}
+	if start == 0 {
+		return s
+	}
+	b.WriteString(s[start:])
+	return b.String()
 }
 
 // JoinSkip is like [strings.Join], but skips the elements for which 'skip' (if provided) returns true.

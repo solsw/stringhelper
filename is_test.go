@@ -43,6 +43,28 @@ func TestIsEmptyOrWhite(t *testing.T) {
 	}
 }
 
+func TestUnicodeCase(t *testing.T) {
+	tests := []struct {
+		s            string
+		upper, lower bool
+	}{
+		{s: "ß", lower: true},
+		{s: "ℂ", upper: true},
+		{s: "ª", lower: true}, // Other_Lowercase
+		{s: "Ⅰ", upper: true}, // Other_Uppercase
+		{s: "ǅ"},              // titlecase
+		{s: "ßℂ"},
+	}
+	for _, tt := range tests {
+		if got := IsUpper(tt.s); got != tt.upper {
+			t.Errorf("IsUpper(%q) = %t, want %t", tt.s, got, tt.upper)
+		}
+		if got := IsLower(tt.s); got != tt.lower {
+			t.Errorf("IsLower(%q) = %t, want %t", tt.s, got, tt.lower)
+		}
+	}
+}
+
 func TestIsUpper(t *testing.T) {
 	type args struct {
 		s string

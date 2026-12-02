@@ -20,22 +20,24 @@ import "github.com/solsw/stringhelper"
 
 #### `Insert(s string, i int, ss ...string) string`
 
-Inserts the values `ss` into `s` at rune index `i`, returning the modified string.
-Indexing is by rune, not by byte, so multi-byte characters are handled correctly.
-Panics if `i` is out of range.
+Inserts `ss` in order at rune index `i`. Index zero prepends, and an index equal to the rune count appends. Any index outside that range causes a panic.
+Each invalid UTF-8 byte counts as one rune. The result preserves the original bytes on both sides of the insertion.
 
 ```go
-stringhelper.Insert("acd", 1, "b")        // "abcd"
-stringhelper.Insert("13", 1, "2")          // "123"
-stringhelper.Insert("aé", 1, "X", "Y")     // "aXYé"
+stringhelper.Insert("acd", 1, "b")       // "abcd"
+stringhelper.Insert("éa", 1, "X", "Y")   // "éXYa"
+stringhelper.Insert("a\xffb", 2, "X")    // "a\xffXb"
 ```
 
 #### `SkipAny(s, chars string) string`
 
 Returns a copy of `s` with all Unicode code points contained in `chars` removed.
+For matching, each invalid UTF-8 byte in either argument counts as the replacement rune U+FFFD. Retained bytes are copied verbatim.
 
 ```go
-stringhelper.SkipAny("a,b;c", ",;")        // "abc"
+stringhelper.SkipAny("a,b;c", ",;")          // "abc"
+stringhelper.SkipAny("a\xff,b", ",")         // "a\xffb"
+stringhelper.SkipAny("a\xff\uFFFDb", "�")    // "ab"
 ```
 
 #### `ReplaceNewLines(s, repl string) string`
@@ -84,22 +86,25 @@ stringhelper.IsEmptyOrWhite("a")     // false
 
 #### `IsUpper(s string) bool`
 
-Reports whether `s` is upper case.
-A string containing no cased runes (e.g. `"123"`) is considered both upper and lower case.
+Reports whether every cased rune in `s` is uppercase. A titlecase rune makes both `IsUpper` and `IsLower` return false.
+Both predicates return true for the empty string and for strings containing only uncased runes, such as digits.
 
 ```go
 stringhelper.IsUpper("ABC")  // true
 stringhelper.IsUpper("123")  // true
 stringhelper.IsUpper("Abc")  // false
+stringhelper.IsUpper("ℂ")    // true
+stringhelper.IsUpper("ß")    // false
 ```
 
 #### `IsLower(s string) bool`
 
-Reports whether `s` is lower case.
-A string containing no cased runes (e.g. `"123"`) is considered both upper and lower case.
+Reports whether every cased rune in `s` is lowercase. As with `IsUpper`, uncased runes are ignored and a titlecase rune makes the result false.
 
 ```go
 stringhelper.IsLower("abc")  // true
 stringhelper.IsLower("123")  // true
 stringhelper.IsLower("Abc")  // false
+stringhelper.IsLower("ß")    // true
+stringhelper.IsLower("ℂ")    // false
 ```

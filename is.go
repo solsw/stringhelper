@@ -2,6 +2,7 @@ package stringhelper
 
 import (
 	"strings"
+	"unicode"
 )
 
 // IsEmptyOrWhite reports whether 's' is empty or contains only white spaces, as defined by Unicode.
@@ -16,11 +17,21 @@ func IsEmptyOrWhite(s string) bool {
 // IsUpper reports whether 's' is upper case.
 // A string containing no cased runes (e.g. "123") is considered both upper and lower case.
 func IsUpper(s string) bool {
-	return s == strings.ToUpper(s)
+	for _, r := range s {
+		if unicode.In(r, unicode.Ll, unicode.Lt, unicode.Other_Lowercase) {
+			return false
+		}
+	}
+	return true
 }
 
 // IsLower reports whether 's' is lower case.
 // A string containing no cased runes (e.g. "123") is considered both upper and lower case.
 func IsLower(s string) bool {
-	return s == strings.ToLower(s)
+	for _, r := range s {
+		if unicode.In(r, unicode.Lu, unicode.Lt, unicode.Other_Uppercase) {
+			return false
+		}
+	}
+	return true
 }

@@ -19,6 +19,14 @@ func TestInsert(t *testing.T) {
 		{name: "all empty",
 			want: "",
 		},
+		{name: "preserve malformed bytes on both sides",
+			args: args{s: "é\xff\xfeb", i: 2, ss: []string{"X"}},
+			want: "é\xffX\xfeb",
+		},
+		{name: "append after malformed byte",
+			args: args{s: "é\xff", i: 2, ss: []string{"X"}},
+			want: "é\xffX",
+		},
 		{name: "1234",
 			args: args{
 				s:  "1234",
@@ -39,7 +47,7 @@ func TestInsert(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := Insert(tt.args.s, tt.args.i, tt.args.ss...); got != tt.want {
-				t.Errorf("Insert() = %v, want %v", got, tt.want)
+				t.Errorf("Insert() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -87,6 +95,18 @@ func TestSkipAny(t *testing.T) {
 		args args
 		want string
 	}{
+		{name: "empty removal set",
+			args: args{s: "a\xffb"},
+			want: "a\xffb",
+		},
+		{name: "preserve malformed bytes around removed runes",
+			args: args{s: "\xffé界\xfe", chars: "é界"},
+			want: "\xff\xfe",
+		},
+		{name: "match replacement rune and malformed byte",
+			args: args{s: "a\xff\uFFFDb", chars: "\uFFFD"},
+			want: "ab",
+		},
 		{name: "1",
 			args: args{
 				s:     "qwerty",
@@ -112,7 +132,7 @@ func TestSkipAny(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := SkipAny(tt.args.s, tt.args.chars); got != tt.want {
-				t.Errorf("SkipAny() = %v, want %v", got, tt.want)
+				t.Errorf("SkipAny() = %q, want %q", got, tt.want)
 			}
 		})
 	}
